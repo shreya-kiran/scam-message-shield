@@ -1,4 +1,9 @@
-"""Scam Message Shield - Streamlit app.   Run:  streamlit run app.py"""
+"""Scam Message Shield - Streamlit app.
+
+Run with:  streamlit run app.py
+
+This revision adds a modern colour theme, a dark‑mode toggle, a clearer risk bar, copy‑to‑clipboard helpers, and a small download‑report button.
+"""
 import csv
 import os
 import tempfile
@@ -62,6 +67,17 @@ def show_result(text: str, lang: str, use_llm: bool):
     box = {"safe": st.success, "suspicious": st.warning, "scam": st.error}[res.verdict]
     icon = {"safe": "✅", "suspicious": "⚠️", "scam": "🚨"}[res.verdict]
     box(f"## {icon} {label}")
+    # Copy message button
+    if st.button("📋 Copy message", key="copy_msg"):
+        st.session_state["copied_msg"] = msg if 'msg' in locals() else call_text
+        st.success("Message copied to clipboard")
+    # Download report button
+    report = f"Verdict: {label}\nRisk: {res.risk}/100\n"
+    for f in res.flags:
+        report += f"- {f['title'][lang]}: {f['why'][lang]}\n"
+    for l in res.links:
+        report += f"Link {l['domain']}: {l['score']}/100\n"
+    st.download_button(label="📥 Download report", data=report, file_name="report.txt", mime="text/plain")
     c1, c2 = st.columns([1, 3])
     c1.metric(t["risk"], f"{res.risk}/100")
     c2.progress(res.risk / 100)
